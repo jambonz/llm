@@ -29,7 +29,7 @@ export const gptliveS2sManifest: AdapterManifest = {
   ],
   knownModels: [],
   supportsModelListing: false,
-  docsUrl: 'https://developers.openai.com/api/docs/models/gpt-live-1',
+  docsUrl: 'https://developers.openai.com/api/docs/models/gpt-live-1.1',
   credentialOnly: true,
   category: 's2s',
 };
