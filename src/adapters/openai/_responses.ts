@@ -21,12 +21,7 @@ interface BufferedToolCall {
   arguments: string;
 }
 
-/**
- * OpenAI Responses API wire translation (gpt-6+, where function tools no longer
- * work on Chat Completions). History stays chat-shaped and is translated here at
- * wire time, so cross-vendor fallback keeps working. Yields the same events as
- * `streamFromOpenAI`.
- */
+/** Responses API path for gpt-6+; chat-shaped history is translated on send so fallback keeps working. */
 export async function* streamFromOpenAIResponses(
   client: OpenAI,
   req: PromptRequest,
@@ -328,9 +323,12 @@ function mergeProviderParams(body: Record<string, unknown>, params: Record<strin
   }
 
   for (const [key, value] of Object.entries(rest)) {
-    if (!(key in body)) body[key] = value;
+    if (!CHAT_MANAGED_KEYS.has(key) && !(key in body)) body[key] = value;
   }
 }
+
+// Library-managed on chat; the Responses API rejects them, so a chat-era vendorParams must not leak them.
+const CHAT_MANAGED_KEYS = new Set(['messages', 'max_tokens', 'max_completion_tokens', 'stream_options']);
 
 function buildInput(req: PromptRequest): unknown[] {
   const out: unknown[] = [];

@@ -83,10 +83,11 @@ export class OpenAIAdapter implements LlmAdapter<ApiKeyAuth> {
 
   /** gpt-6+ rejects function tools on Chat Completions; only first-party OpenAI serves /v1/responses. */
   private useResponsesApi(model: string): boolean {
-    if (this.vendor !== 'openai' || !/^gpt-[6-9]/i.test(model)) return false;
+    if (this.vendor !== 'openai' || !/^(ft:)?gpt-[6-9]/i.test(model)) return false;
     if (!this.baseURL) return true;
     try {
-      return new URL(this.baseURL).hostname === 'api.openai.com';
+      // Includes regional data-residency hosts such as eu.api.openai.com.
+      return /(^|\.)api\.openai\.com$/i.test(new URL(this.baseURL).hostname);
     } catch {
       return false;
     }

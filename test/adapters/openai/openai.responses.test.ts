@@ -128,6 +128,22 @@ describe('OpenAI adapter — Responses API (gpt-6+)', () => {
       expect(mocks.responsesCreate).toHaveBeenCalledTimes(1);
     });
 
+    it('routes a regional api.openai.com host to responses.create', async () => {
+      await drain(await buildAdapter('openai', 'https://eu.api.openai.com/v1'), userReq('gpt-6.1-terra'));
+      expect(mocks.responsesCreate).toHaveBeenCalledTimes(1);
+    });
+
+    it('routes a fine-tuned gpt-6 id to responses.create', async () => {
+      await drain(await buildAdapter(), userReq('ft:gpt-6.1-terra:org::abc123'));
+      expect(mocks.responsesCreate).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a lookalike host on chat', async () => {
+      await drain(await buildAdapter('openai', 'https://notapi.openai.com.evil/v1'), userReq('gpt-6.1'));
+      expect(mocks.create).toHaveBeenCalledTimes(1);
+      expect(mocks.responsesCreate).not.toHaveBeenCalled();
+    });
+
     it.each(['gpt-4o', 'gpt-5.5'])('keeps %s on chat.completions', async (model) => {
       await drain(await buildAdapter(), userReq(model));
       expect(mocks.create).toHaveBeenCalledTimes(1);
@@ -231,6 +247,28 @@ describe('OpenAI adapter — Responses API (gpt-6+)', () => {
       expect('reasoning_effort' in body).toBe(false);
       expect('verbosity' in body).toBe(false);
       expect('response_format' in body).toBe(false);
+    });
+
+    it('drops chat-only library-managed keys from providerParams', async () => {
+      await drain(
+        await buildAdapter(),
+        userReq('gpt-6.1-terra', {
+          maxTokens: 200,
+          providerParams: {
+            max_completion_tokens: 50,
+            max_tokens: 50,
+            messages: [],
+            stream_options: { include_usage: true },
+            seed: 7,
+          },
+        }),
+      );
+      const body = lastBody();
+      expect(body.max_output_tokens).toBe(200);
+      for (const k of ['max_completion_tokens', 'max_tokens', 'messages', 'stream_options']) {
+        expect(k in body).toBe(false);
+      }
+      expect(body.seed).toBe(7);
     });
 
     it('merges reasoning_effort with a caller reasoning object and text object', async () => {

@@ -37,7 +37,7 @@ Error bodies that arrive with `Content-Encoding: gzip` are silently dropped by t
 
 ### Responses API for gpt-6+
 
-Chat Completions rejects function tools on gpt-6.x with reasoning enabled (6.1 accepts them only with `reasoning_effort: none`, 6.2 rejects `none` too), while `/v1/responses` works for both. So `stream()` routes to [`_responses.ts`](./_responses.ts) when `vendor === 'openai'`, the `baseURL` is unset or `api.openai.com`, and the model matches `^gpt-[6-9]`. Everything else (gpt-4o, gpt-5.x, proxies, deepseek/xai/etc.) stays on Chat Completions, unchanged.
+Chat Completions rejects function tools on gpt-6.x with reasoning enabled (6.1 accepts them only with `reasoning_effort: none`, 6.2 rejects `none` too), while `/v1/responses` works for both. So `stream()` routes to [`_responses.ts`](./_responses.ts) when `vendor === 'openai'`, the `baseURL` is unset or an `api.openai.com` host (regional ones such as `eu.api.openai.com` included), and the model matches `^(ft:)?gpt-[6-9]`. Chat-only library-managed keys in `providerParams` (`max_tokens`, `max_completion_tokens`, `messages`, `stream_options`) are dropped on this path. Everything else (gpt-4o, gpt-5.x, proxies, deepseek/xai/etc.) stays on Chat Completions, unchanged.
 
 - History stays chat-shaped (`vendorRaw` tool calls/results) so fallback to other vendors keeps working; it is translated to Responses `input` items at wire time.
 - Sent with `store: false`; reasoning items are not replayed, so reasoning does not carry across tool turns.
