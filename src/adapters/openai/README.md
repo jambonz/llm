@@ -35,6 +35,16 @@ OpenAI's native API honors `stream_options: { include_usage: true }` to send a f
 
 Error bodies that arrive with `Content-Encoding: gzip` are silently dropped by the OpenAI SDK, leaving `error.message = "NNN status code (no body)"`. This bit us hard on Vertex-OpenAI (see that adapter's README). Native OpenAI rarely gzip-compresses errors so we don't intercept here, but if a compatible backend starts doing it, copy vertex-openai's `surfaceErrorBody` pattern.
 
+### Responses API for gpt-6+
+
+Chat Completions rejects function tools on gpt-6.x with reasoning enabled (6.1 accepts them only with `reasoning_effort: none`, 6.2 rejects `none` too), while `/v1/responses` works for both. So `stream()` routes to [`_responses.ts`](./_responses.ts) when `vendor === 'openai'`, the `baseURL` is unset or `api.openai.com`, and the model matches `^gpt-[6-9]`. Everything else (gpt-4o, gpt-5.x, proxies, deepseek/xai/etc.) stays on Chat Completions, unchanged.
+
+- History stays chat-shaped (`vendorRaw` tool calls/results) so fallback to other vendors keeps working; it is translated to Responses `input` items at wire time.
+- Sent with `store: false`; reasoning items are not replayed, so reasoning does not carry across tool turns.
+- `max_output_tokens` is floored at 16 (the API's minimum).
+- `providerParams`: `reasoning_effort` → `reasoning.effort`, `verbosity` → `text.verbosity`, `response_format` → `text.format`; other keys are add-only. Chat-only keys (`stop`, `logprobs`, `presence_penalty`, …) are rejected by the vendor.
+- Default reasoning effort on Responses is `medium`; voice agents should set `vendorParams: { reasoning_effort: 'low' }`.
+
 ## `testCredential()`
 
 Calls `client.models.list()` — cheapest authenticated GET, no token cost, works against any OpenAI-compatible backend that honors `/v1/models`.

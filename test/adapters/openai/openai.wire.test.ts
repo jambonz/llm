@@ -567,7 +567,11 @@ describe('OpenAI adapter — wire format', () => {
       mocks.create.mockResolvedValueOnce(
         mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),
       );
-      const adapter = await buildAdapter();
+      // A proxy baseURL keeps gpt-6+ on Chat Completions (first-party routes to Responses).
+      const adapter = await createLlm({
+        vendor: 'openai',
+        auth: { kind: 'apiKey', apiKey: 'sk-test', baseURL: 'https://proxy.example/v1' },
+      });
       await drain(adapter, { model, messages: [{ role: 'user', content: 'hi' }], maxTokens: 42 });
       const [body] = mocks.create.mock.calls[0]!;
       expect(body.max_completion_tokens).toBe(42);

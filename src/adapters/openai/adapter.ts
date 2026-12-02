@@ -9,6 +9,7 @@ import type {
   PromptRequest,
   ToolCallEvent,
 } from '../../types.js';
+import { streamFromOpenAIResponses } from './_responses.js';
 import {
   appendOpenAIAssistantToolCall,
   appendOpenAIToolResult,
@@ -48,11 +49,13 @@ export class OpenAIAdapter implements LlmAdapter<ApiKeyAuth> {
   protected client: OpenAI | undefined;
   /** baseURL is OpenRouter: enables its automatic prompt caching for Anthropic models. */
   protected isOpenRouter = false;
+  private baseURL: string | undefined;
 
   init(auth: ApiKeyAuth, client?: ClientOptions): void {
     if (!auth.apiKey) {
       throw new Error('OpenAIAdapter: apiKey is required');
     }
+    this.baseURL = auth.baseURL;
     this.isOpenRouter = /(^|\/\/|\.)openrouter\.ai(\/|:|$)/i.test(auth.baseURL ?? '');
     this.client = new OpenAI({
       apiKey: auth.apiKey,
@@ -63,12 +66,30 @@ export class OpenAIAdapter implements LlmAdapter<ApiKeyAuth> {
   }
 
   stream(req: PromptRequest): AsyncIterable<LlmEvent> {
+    if (this.useResponsesApi(req.model)) {
+      return streamFromOpenAIResponses(this.ensureClient(), req, {
+        knownModels: this.knownModels(),
+        vendorMetadataExtractor: OPENAI_METADATA_EXTRACTOR,
+        includeCacheKey: this.forwardCacheKey(),
+      });
+    }
     return streamFromOpenAI(this.ensureClient(), req, {
       knownModels: this.knownModels(),
       vendorMetadataExtractor: OPENAI_METADATA_EXTRACTOR,
       includeCacheKey: this.forwardCacheKey(),
       openRouterAutoCache: this.isOpenRouter,
     });
+  }
+
+  /** gpt-6+ rejects function tools on Chat Completions; only first-party OpenAI serves /v1/responses. */
+  private useResponsesApi(model: string): boolean {
+    if (this.vendor !== 'openai' || !/^gpt-[6-9]/i.test(model)) return false;
+    if (!this.baseURL) return true;
+    try {
+      return new URL(this.baseURL).hostname === 'api.openai.com';
+    } catch {
+      return false;
+    }
   }
 
   appendAssistantToolCall(
