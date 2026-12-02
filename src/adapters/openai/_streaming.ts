@@ -465,7 +465,7 @@ function formatTools(tools: Tool[]): Array<Record<string, unknown>> {
   }));
 }
 
-function capabilitiesFor(
+export function capabilitiesFor(
   modelId: string,
   knownModels: ReadonlyArray<ModelInfo>,
 ): ModelCapabilities {
@@ -516,7 +516,7 @@ function mapFinishReason(r: string): FinishReason {
   }
 }
 
-function isAbortError(err: unknown): boolean {
+export function isAbortError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as { name?: string; code?: string; message?: string };
   return (
