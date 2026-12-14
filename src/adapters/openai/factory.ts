@@ -1,4 +1,4 @@
-import type { AdapterFactory, AdapterManifest, ApiKeyAuth } from '../../types.js';
+import type { AdapterFactory, AdapterManifest, ApiKeyAuth, LlmEvent, PromptRequest } from '../../types.js';
 import { OpenAIAdapter } from './adapter.js';
 import { openAIManifest } from './manifest.js';
 
@@ -599,6 +599,99 @@ export const xaiFactory: AdapterFactory<ApiKeyAuth> = {
   vendor: xaiManifest.vendor,
   manifest: xaiManifest,
   create: () => new XaiAdapter(),
+};
+
+/**
+ * Meta Model API (Muse) alias factory. OpenAI-compatible Chat Completions at
+ * api.meta.ai/v1; differs in default `baseURL`, the model catalog and a
+ * default `reasoning_effort` (see MetaAdapter.stream).
+ *
+ * Consumers call `createLlm({vendor: 'meta', auth: {kind: 'apiKey', apiKey}})`.
+ */
+const META_MUSE_CAPS = {
+  streaming: true,
+  tools: true,
+  vision: true,
+  systemPrompt: true,
+  maxContextTokens: 1_048_576,
+} as const;
+
+const metaManifest: AdapterManifest = {
+  vendor: 'meta',
+  displayName: 'Meta (Muse)',
+  authKinds: [
+    {
+      kind: 'apiKey',
+      displayName: 'API Key',
+      fields: [
+        {
+          name: 'apiKey',
+          label: 'API Key',
+          type: 'password',
+          required: true,
+          help: 'Get a MODEL_API_KEY from the Meta Model API dashboard (https://dev.meta.ai)',
+        },
+        {
+          name: 'baseURL',
+          label: 'Base URL',
+          type: 'url',
+          required: false,
+          default: 'https://api.meta.ai/v1',
+          help: 'Override for proxy endpoints. Defaults to the Meta Model API.',
+        },
+      ],
+    },
+  ],
+  knownModels: [
+    { id: 'muse-ember-1.1', displayName: 'Muse Ember 1.1', capabilities: META_MUSE_CAPS },
+    { id: 'muse-ember-1.0', displayName: 'Muse Ember 1.0', capabilities: META_MUSE_CAPS },
+    { id: 'muse-spark-1.3', displayName: 'Muse Spark 1.3', capabilities: META_MUSE_CAPS },
+    { id: 'muse-wonder-1.0', displayName: 'Muse Wonder 1.0 (preview)', capabilities: META_MUSE_CAPS },
+  ],
+  supportsModelListing: true,
+  docsUrl: 'https://dev.meta.ai/docs/protocols/chat-completions',
+};
+
+// Muse models always reason and default to "max" (Ember/Wonder); that is seconds
+// to first token, too slow for a voice turn. Callers override via providerParams.
+export const META_DEFAULT_REASONING_EFFORT = 'minimal';
+
+class MetaAdapter extends OpenAIAdapter {
+  readonly vendor = metaManifest.vendor;
+
+  override init(auth: ApiKeyAuth, client?: Parameters<OpenAIAdapter['init']>[1]): void {
+    super.init(
+      {
+        ...auth,
+        baseURL: auth.baseURL ?? 'https://api.meta.ai/v1',
+      },
+      client,
+    );
+  }
+
+  override stream(req: PromptRequest): AsyncIterable<LlmEvent> {
+    // Only Muse ids are known to take reasoning_effort; leave listed or proxied models alone.
+    if (!req.model.startsWith('muse-')) return super.stream(req);
+    return super.stream({
+      ...req,
+      providerParams: { reasoning_effort: META_DEFAULT_REASONING_EFFORT, ...req.providerParams },
+    });
+  }
+
+  protected override knownModels() {
+    return metaManifest.knownModels;
+  }
+
+  // Documented but not yet verified live against api.meta.ai.
+  protected override forwardCacheKey(): boolean {
+    return false;
+  }
+}
+
+export const metaFactory: AdapterFactory<ApiKeyAuth> = {
+  vendor: metaManifest.vendor,
+  manifest: metaManifest,
+  create: () => new MetaAdapter(),
 };
 
 /**

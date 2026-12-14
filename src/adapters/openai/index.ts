@@ -7,5 +7,6 @@ export {
   moonshotFactory,
   zaiFactory,
   xaiFactory,
+  metaFactory,
   bedrockMantleFactory,
 } from './factory.js';
