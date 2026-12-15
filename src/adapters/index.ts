@@ -18,6 +18,7 @@ import {
   zaiFactory,
   xaiFactory,
   metaFactory,
+  minimaxFactory,
   bedrockMantleFactory,
 } from './openai/index.js';
 import { anthropicFactory } from './anthropic/index.js';
@@ -54,6 +55,7 @@ registerAdapter(moonshotFactory);
 registerAdapter(zaiFactory);
 registerAdapter(xaiFactory);
 registerAdapter(metaFactory);
+registerAdapter(minimaxFactory);
 registerAdapter(bedrockMantleFactory);
 registerAdapter(anthropicFactory);
 registerAdapter(googleFactory);

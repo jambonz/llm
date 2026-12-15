@@ -8,5 +8,6 @@ export {
   zaiFactory,
   xaiFactory,
   metaFactory,
+  minimaxFactory,
   bedrockMantleFactory,
 } from './factory.js';

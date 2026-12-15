@@ -1,4 +1,11 @@
-import type { AdapterFactory, AdapterManifest, ApiKeyAuth, LlmEvent, PromptRequest } from '../../types.js';
+import type {
+  AdapterFactory,
+  AdapterManifest,
+  ApiKeyAuth,
+  LlmEvent,
+  ModelInfo,
+  PromptRequest,
+} from '../../types.js';
 import { OpenAIAdapter } from './adapter.js';
 import { openAIManifest } from './manifest.js';
 
@@ -692,6 +699,111 @@ export const metaFactory: AdapterFactory<ApiKeyAuth> = {
   vendor: metaManifest.vendor,
   manifest: metaManifest,
   create: () => new MetaAdapter(),
+};
+
+/**
+ * MiniMax alias factory. OpenAI-compatible Chat Completions at
+ * api.minimax.io/v1, serving MiniMax M-series models and DeepSeek-Flash.
+ *
+ * Consumers call `createLlm({vendor: 'minimax', auth: {kind: 'apiKey', apiKey}})`.
+ */
+const MINIMAX_CAPS = {
+  streaming: true,
+  tools: true,
+  vision: true,
+  systemPrompt: true,
+  maxContextTokens: 1_000_000,
+} as const;
+
+const minimaxManifest: AdapterManifest = {
+  vendor: 'minimax',
+  displayName: 'MiniMax',
+  authKinds: [
+    {
+      kind: 'apiKey',
+      displayName: 'API Key',
+      fields: [
+        {
+          name: 'apiKey',
+          label: 'API Key',
+          type: 'password',
+          required: true,
+          help: 'Get an API key from the MiniMax platform (https://platform.minimax.io)',
+        },
+        {
+          name: 'baseURL',
+          label: 'Base URL',
+          type: 'url',
+          required: false,
+          default: 'https://api.minimax.io/v1',
+          help: 'Override for proxy endpoints. Defaults to the MiniMax API.',
+        },
+      ],
+    },
+  ],
+  knownModels: [
+    { id: 'MiniMax-M4-Highspeed', displayName: 'MiniMax M4 Highspeed', capabilities: MINIMAX_CAPS },
+    { id: 'MiniMax-M4', displayName: 'MiniMax M4', capabilities: MINIMAX_CAPS },
+    { id: 'MiniMax-M3.1-Flash', displayName: 'MiniMax M3.1 Flash', capabilities: MINIMAX_CAPS },
+    { id: 'MiniMax-M3', displayName: 'MiniMax M3', capabilities: MINIMAX_CAPS },
+    { id: 'DeepSeek-Flash', displayName: 'DeepSeek Flash', capabilities: MINIMAX_CAPS },
+  ],
+  supportsModelListing: true,
+  docsUrl: 'https://platform.minimax.io/docs/api-reference/text-openai-api',
+};
+
+// M4/M3.1 reason at "max" by default, which adds up to ~1s to first token on a voice turn.
+// M3 ignores reasoning_effort and puts <think> in content unless thinking is disabled.
+// DeepSeek-Flash: "low" measured no faster, and "none" hurt answer quality; left as is.
+// Keys are lowercase: the API matches model ids case-insensitively.
+export const MINIMAX_DEFAULT_PARAMS: Readonly<Record<string, Record<string, unknown>>> = {
+  'minimax-m4-highspeed': { reasoning_effort: 'low' },
+  'minimax-m4': { reasoning_effort: 'low' },
+  'minimax-m3.1-flash': { reasoning_effort: 'low' },
+  'minimax-m3': { thinking: { type: 'disabled' } },
+};
+
+// The M2 family was retired but is still listed by /models; every call returns 404.
+const MINIMAX_RETIRED = /^MiniMax-M2([.-]|$)/i;
+
+class MinimaxAdapter extends OpenAIAdapter {
+  readonly vendor = minimaxManifest.vendor;
+
+  override init(auth: ApiKeyAuth, client?: Parameters<OpenAIAdapter['init']>[1]): void {
+    super.init(
+      {
+        ...auth,
+        baseURL: auth.baseURL ?? 'https://api.minimax.io/v1',
+      },
+      client,
+    );
+  }
+
+  override stream(req: PromptRequest): AsyncIterable<LlmEvent> {
+    const defaults = MINIMAX_DEFAULT_PARAMS[req.model.toLowerCase()];
+    if (!defaults) return super.stream(req);
+    return super.stream({ ...req, providerParams: { ...defaults, ...req.providerParams } });
+  }
+
+  override async listAvailableModels(): Promise<ModelInfo[]> {
+    const models = await super.listAvailableModels();
+    return models.filter((m) => !MINIMAX_RETIRED.test(m.id));
+  }
+
+  protected override knownModels() {
+    return minimaxManifest.knownModels;
+  }
+
+  // Not documented by MiniMax; unverified.
+  protected override forwardCacheKey(): boolean {
+    return false;
+  }
+}
+
+export const minimaxFactory: AdapterFactory<ApiKeyAuth> = {
+  vendor: minimaxManifest.vendor,
+  manifest: minimaxManifest,
+  create: () => new MinimaxAdapter(),
 };
 
 /**

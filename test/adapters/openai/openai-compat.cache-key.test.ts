@@ -33,6 +33,7 @@ import {
   zaiFactory,
   xaiFactory,
   metaFactory,
+  minimaxFactory,
   bedrockMantleFactory,
 } from '../../../src/adapters/openai/index.js';
 import { huggingfaceFactory } from '../../../src/adapters/huggingface/index.js';
@@ -100,6 +101,7 @@ describe('OpenAI-compatible adapters — prompt_cache_key gating', () => {
     ['zai', zaiFactory],
     ['xai', xaiFactory],
     ['meta', metaFactory],
+    ['minimax', minimaxFactory],
     ['bedrock-mantle', bedrockMantleFactory],
     ['huggingface', huggingfaceFactory],
   ] as Array<[string, AdapterFactory]>)(

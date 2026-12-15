@@ -40,8 +40,8 @@ export interface RawCredential {
 /**
  * Convert a vendor + raw credential into an `AuthSpec` discriminated union member.
  *
- * Supported vendors: openai, deepseek, baseten, moonshot, zai, xai, meta, bedrock-mantle,
- * anthropic, google, vertex (alias for vertex-gemini + vertex-openai — both accept
+ * Supported vendors: openai, deepseek, baseten, moonshot, zai, xai, meta, minimax,
+ * bedrock-mantle, anthropic, google, vertex (alias for vertex-gemini + vertex-openai — both accept
  * the same auth shape), vertex-gemini, vertex-openai, bedrock, azure-openai, groq,
  * huggingface, openrouter.
  *
@@ -58,11 +58,12 @@ export function normalizeAuth(vendor: string, raw: RawCredential): AuthSpec {
     case 'zai':
     case 'xai':
     case 'meta':
+    case 'minimax':
     case 'bedrock-mantle':
       // Standard ApiKeyAuth; these adapters default baseURL in init() if the
       // caller doesn't supply one (e.g. api.groq.com, router.huggingface.co, openrouter.ai/api/v1,
-      // api.moonshot.ai/v1, api.z.ai/api/paas/v4, api.x.ai/v1, api.meta.ai/v1). A user-supplied
-      // api_url (e.g. Moonshot .cn, Z.ai's Coding-Plan endpoint, or a Bedrock
+      // api.moonshot.ai/v1, api.z.ai/api/paas/v4, api.x.ai/v1, api.meta.ai/v1,
+      // api.minimax.io/v1). A user-supplied api_url (e.g. Moonshot .cn, Z.ai's Coding-Plan endpoint, or a Bedrock
       // Mantle region / the /openai/v1 path xAI models require) is passed
       // through.
       return requireApiKey(vendor, raw);
