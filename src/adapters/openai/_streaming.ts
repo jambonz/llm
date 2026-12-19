@@ -506,7 +506,10 @@ export function rejectsTemperature(modelId: string, effort: unknown): boolean {
   return /^gpt-(5\.([5-9]|\d{2,})|[6-9])/i.test(id);
 }
 
-/** gpt-5.6+ and gpt-6 reject function tools on chat completions unless effort is none; astra/pro and gpt-6.1+ sol reject none. */
+/**
+ * gpt-5.6+ and gpt-6 reject function tools on chat completions unless effort
+ * is none; astra/pro and gpt-6.1+ sol reject none.
+ */
 export function needsEffortNoneForTools(modelId: string): boolean {
   const id = modelId.replace(/^openai\//i, '');
   return /^gpt-(5\.([6-9]|\d{2,})|[6-9])/i.test(id) && !/-(astra|pro)\b|gpt-(6\.[1-9]|[7-9])[\d.]*-sol\b/i.test(id);
