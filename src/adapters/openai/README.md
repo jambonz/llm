@@ -55,4 +55,4 @@ Calls `client.models.list()` — cheapest authenticated GET, no token cost, work
 
 ## Models
 
-See [`manifest.ts`](./manifest.ts). Update `knownModels` when OpenAI ships or deprecates a model. `knownModels[0]` is the probe-model default for any operator tooling that needs one — keep a widely-accessible model there (currently `gpt-4o`).
+See [`manifest.ts`](./manifest.ts). Update `knownModels` when OpenAI ships or deprecates a model. `knownModels[0]` is the probe-model default for any operator tooling that needs one — keep a widely-accessible model there (currently `gpt-6-luna`). Mark retired models `deprecated: true` rather than deleting them: the portal hides those from its pickers.

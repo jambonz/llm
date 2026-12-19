@@ -14,7 +14,7 @@ suite('OpenAI — live integration', () => {
 
     const events: LlmEvent[] = [];
     for await (const evt of llm.stream({
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       system: 'Respond with exactly: "integration-test-ok"',
       messages: [{ role: 'user', content: 'Say the passphrase.' }],
       maxTokens: 50,
@@ -34,6 +34,23 @@ suite('OpenAI — live integration', () => {
     expect(end.finishReason).toMatch(/^(stop|length)$/);
   });
 
+  it.each(['gpt-6-luna', 'gpt-5.5'])('a temperature set by the app does not fail a %s call', async (model) => {
+    const llm = await createLlm({ vendor: 'openai', auth: { kind: 'apiKey', apiKey: apiKey! } });
+    for (const providerParams of [undefined, { reasoning_effort: 'none' }]) {
+      const events: LlmEvent[] = [];
+      for await (const evt of llm.stream({
+        model,
+        messages: [{ role: 'user', content: 'Say hello.' }],
+        temperature: 0.4,
+        maxTokens: 300,
+        providerParams,
+      })) {
+        events.push(evt);
+      }
+      expect(events.some((e) => e.type === 'token')).toBe(true);
+    }
+  });
+
   it('dispatches a tool call end-to-end', async () => {
     const llm = await createLlm({
       vendor: 'openai',
@@ -42,7 +59,7 @@ suite('OpenAI — live integration', () => {
 
     const events: LlmEvent[] = [];
     for await (const evt of llm.stream({
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       system:
         'You are a test agent. When asked for the weather, ALWAYS call the get_weather tool.',
       messages: [{ role: 'user', content: 'What is the weather in San Francisco?' }],
@@ -80,7 +97,7 @@ suite('OpenAI — live integration', () => {
     const events: LlmEvent[] = [];
     let sawToken = false;
     for await (const evt of llm.stream({
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       messages: [{ role: 'user', content: 'Count slowly from 1 to 100.' }],
       maxTokens: 500,
       signal: controller.signal,

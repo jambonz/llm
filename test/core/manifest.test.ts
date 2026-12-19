@@ -117,3 +117,20 @@ describe('manifest', () => {
     expect(() => assertWellFormed(bad)).toThrow();
   });
 });
+
+describe('OpenAI retired models', () => {
+  // gpt-4o / gpt-4.1 families shut down on api.openai.com 2027-01-14.
+  const RETIRED = /^(openai\/)?gpt-(4o|4\.1|4-turbo|3\.5)|^o1-/;
+
+  it('flags retired models deprecated and leads with a live one', async () => {
+    const { openAIManifest } = await import('../../src/adapters/openai/manifest.js');
+    const { openRouterManifest } = await import('../../src/adapters/openrouter/manifest.js');
+    for (const m of [openAIManifest, openRouterManifest]) {
+      for (const model of m.knownModels) {
+        if (RETIRED.test(model.id)) expect(model.deprecated, model.id).toBe(true);
+      }
+    }
+    expect(openAIManifest.knownModels[0]!.id).toBe('gpt-6-luna');
+    expect(openAIManifest.knownModels[0]!.deprecated).toBeUndefined();
+  });
+});

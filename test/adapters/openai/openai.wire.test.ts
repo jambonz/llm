@@ -593,6 +593,28 @@ describe('OpenAI adapter — wire format', () => {
     },
   );
 
+  it.each([
+    ['gpt-5.5', undefined, false],
+    ['gpt-5.6-luna', undefined, false],
+    ['gpt-5.5', 'none', true],
+    ['gpt-5.4-mini', undefined, true],
+    ['gpt-5.4-mini', 'low', false],
+    ['gpt-4o-mini', undefined, true],
+  ])('temperature on %s with effort %s is kept: %s', async (model, effort, kept) => {
+    mocks.create.mockResolvedValueOnce(
+      mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),
+    );
+    const adapter = await buildAdapter();
+    await drain(adapter, {
+      model,
+      messages: [{ role: 'user', content: 'hi' }],
+      temperature: 0.4,
+      ...(effort ? { providerParams: { reasoning_effort: effort } } : {}),
+    });
+    const [body] = mocks.create.mock.calls[0]!;
+    expect(body.temperature).toBe(kept ? 0.4 : undefined);
+  });
+
   it('omits both params when maxTokens is not supplied', async () => {
     mocks.create.mockResolvedValueOnce(
       mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),

@@ -42,6 +42,17 @@ const OPENROUTER_KNOWN_MODELS: ModelInfo[] = [
     },
   },
   {
+    id: 'openai/gpt-6-luna',
+    displayName: 'GPT-6 Luna (OpenRouter)',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
     id: 'openai/gpt-4.1-mini',
     displayName: 'GPT-4.1 Mini (OpenRouter)',
     capabilities: {
@@ -51,6 +62,8 @@ const OPENROUTER_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 1_047_576,
     },
+    // OpenAI retires gpt-4.1-mini on 2027-01-14.
+    deprecated: true,
   },
   {
     id: 'google/gemini-3.5-flash',
