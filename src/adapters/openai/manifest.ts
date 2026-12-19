@@ -9,6 +9,73 @@ import type { AdapterManifest, ModelInfo } from '../../types.js';
  */
 const OPENAI_KNOWN_MODELS: ModelInfo[] = [
   {
+    id: 'gpt-6-luna',
+    displayName: 'GPT-6 Luna',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
+    id: 'gpt-6.3-astra',
+    displayName: 'GPT-6.3 Astra',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
+    id: 'gpt-6.2-sol',
+    displayName: 'GPT-6.2 Sol',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
+    id: 'gpt-5.6-luna',
+    displayName: 'GPT-5.6 Luna',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
+    id: 'gpt-5.5',
+    displayName: 'GPT-5.5',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 1_050_000,
+    },
+  },
+  {
+    id: 'gpt-5.4-mini',
+    displayName: 'GPT-5.4 mini',
+    capabilities: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      systemPrompt: true,
+      maxContextTokens: 400_000,
+    },
+  },
+  // Retired, or retiring 2027-01-14 (gpt-4o family); kept for capability lookup only.
+  {
     id: 'gpt-4o',
     displayName: 'GPT-4o',
     capabilities: {
@@ -18,6 +85,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 128_000,
     },
+    deprecated: true,
   },
   {
     id: 'gpt-4o-mini',
@@ -29,6 +97,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 128_000,
     },
+    deprecated: true,
   },
   {
     id: 'gpt-4-turbo',
@@ -40,6 +109,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 128_000,
     },
+    deprecated: true,
   },
   {
     id: 'gpt-3.5-turbo',
@@ -51,6 +121,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 16_385,
     },
+    deprecated: true,
   },
   {
     id: 'o1-preview',
@@ -62,6 +133,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: false,
       maxContextTokens: 128_000,
     },
+    deprecated: true,
   },
   {
     id: 'o1-mini',
@@ -73,6 +145,7 @@ const OPENAI_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: false,
       maxContextTokens: 128_000,
     },
+    deprecated: true,
   },
 ];
 
