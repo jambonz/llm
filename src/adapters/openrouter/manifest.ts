@@ -42,17 +42,6 @@ const OPENROUTER_KNOWN_MODELS: ModelInfo[] = [
     },
   },
   {
-    id: 'openai/gpt-6-luna',
-    displayName: 'GPT-6 Luna (OpenRouter)',
-    capabilities: {
-      streaming: true,
-      tools: true,
-      vision: true,
-      systemPrompt: true,
-      maxContextTokens: 1_050_000,
-    },
-  },
-  {
     id: 'openai/gpt-4.1-mini',
     displayName: 'GPT-4.1 Mini (OpenRouter)',
     capabilities: {

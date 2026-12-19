@@ -220,6 +220,11 @@ describe('OpenAI adapter — Responses API (gpt-6+)', () => {
       expect('temperature' in lastBody()).toBe(false);
     });
 
+    it('drops a providerParams temperature unless reasoning effort is none', async () => {
+      await drain(await buildAdapter(), userReq('gpt-6.1-terra', { providerParams: { temperature: 0.3 } }));
+      expect('temperature' in lastBody()).toBe(false);
+    });
+
     it('passes temperature through when reasoning effort is none', async () => {
       await drain(
         await buildAdapter(),

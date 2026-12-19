@@ -137,6 +137,10 @@ export async function* streamFromOpenAI(
     }
   }
   const bodyFields = body as unknown as Record<string, unknown>;
+  // Without this, these models 400 when function tools are sent on chat completions.
+  if (tools && bodyFields.reasoning_effort === undefined && needsEffortNoneForTools(req.model)) {
+    bodyFields.reasoning_effort = 'none';
+  }
   if (body.temperature !== undefined && rejectsTemperature(req.model, bodyFields.reasoning_effort)) {
     delete body.temperature;
   }
@@ -500,6 +504,12 @@ export function rejectsTemperature(modelId: string, effort: unknown): boolean {
   if (effort === 'none' || !/^gpt-[5-9]/i.test(id)) return false;
   if (effort !== undefined) return true;
   return /^gpt-(5\.([5-9]|\d{2,})|[6-9])/i.test(id);
+}
+
+/** gpt-5.6+ and gpt-6 reject function tools on chat completions unless effort is none; sol/astra/pro reject none. */
+export function needsEffortNoneForTools(modelId: string): boolean {
+  const id = modelId.replace(/^openai\//i, '');
+  return /^gpt-(5\.([6-9]|\d{2,})|[6-9])/i.test(id) && !/-(sol|astra|pro)\b/i.test(id);
 }
 
 export function defaultCapabilitiesForUnknown(modelId: string): ModelCapabilities {

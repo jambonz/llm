@@ -59,7 +59,8 @@ export async function* streamFromOpenAIResponses(
   if (req.providerParams) mergeProviderParams(body, req.providerParams);
   // Reasoning models reject temperature unless effort is none; drop it as the Anthropic adapter does.
   const effort = isRecord(body.reasoning) ? body.reasoning.effort : undefined;
-  if (req.temperature !== undefined && effort === 'none') body.temperature = req.temperature;
+  if (effort !== 'none') delete body.temperature;
+  else if (req.temperature !== undefined) body.temperature = req.temperature;
 
   const t0 = process.hrtime.bigint();
   let t1: bigint | undefined;
