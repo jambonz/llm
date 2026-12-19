@@ -136,6 +136,14 @@ export async function* streamFromOpenAI(
       if (!(key in bodyRecord)) bodyRecord[key] = value;
     }
   }
+  const bodyFields = body as unknown as Record<string, unknown>;
+  // Without this, these models 400 when function tools are sent on chat completions.
+  if (tools && bodyFields.reasoning_effort === undefined && needsEffortNoneForTools(req.model)) {
+    bodyFields.reasoning_effort = 'none';
+  }
+  if (body.temperature !== undefined && rejectsTemperature(req.model, bodyFields.reasoning_effort)) {
+    delete body.temperature;
+  }
 
   // hrtime markers for client-side timing breakdown attached to the end event:
   //   t0 = before SDK call
@@ -485,6 +493,26 @@ export function capabilitiesFor(
  */
 export function needsMaxCompletionTokens(modelId: string): boolean {
   return /^(o\d|gpt-[5-9])/i.test(modelId);
+}
+
+/**
+ * OpenAI gpt-5+ reject `temperature` unless reasoning effort is `none`;
+ * gpt-5.5 and later default to a higher effort, gpt-5.1 to 5.4 default to none.
+ */
+export function rejectsTemperature(modelId: string, effort: unknown): boolean {
+  const id = modelId.replace(/^openai\//i, '');
+  if (effort === 'none' || !/^gpt-[5-9]/i.test(id)) return false;
+  if (effort !== undefined) return true;
+  return /^gpt-(5\.([5-9]|\d{2,})|[6-9])/i.test(id);
+}
+
+/**
+ * gpt-5.6+ and gpt-6 reject function tools on chat completions unless effort
+ * is none; astra/pro and gpt-6.1+ sol reject none.
+ */
+export function needsEffortNoneForTools(modelId: string): boolean {
+  const id = modelId.replace(/^openai\//i, '');
+  return /^gpt-(5\.([6-9]|\d{2,})|[6-9])/i.test(id) && !/-(astra|pro)\b|gpt-(6\.[1-9]|[7-9])[\d.]*-sol\b/i.test(id);
 }
 
 export function defaultCapabilitiesForUnknown(modelId: string): ModelCapabilities {

@@ -22,6 +22,7 @@ import {
   registerAdapter,
 } from '../../../src/registry.js';
 import { openAIFactory } from '../../../src/adapters/openai/index.js';
+import { needsEffortNoneForTools } from '../../../src/adapters/openai/_streaming.js';
 import type { LlmAdapter, LlmEvent, PromptRequest } from '../../../src/types.js';
 
 function mockStream(chunks: Array<Record<string, unknown>>): AsyncIterable<Record<string, unknown>> {
@@ -592,6 +593,74 @@ describe('OpenAI adapter — wire format', () => {
       expect(body.max_completion_tokens).toBeUndefined();
     },
   );
+
+  it.each([
+    ['gpt-5.5', undefined, false],
+    ['gpt-5.6-luna', undefined, false],
+    ['gpt-5.5', 'none', true],
+    ['gpt-5.4-mini', undefined, true],
+    ['gpt-5.4-mini', 'low', false],
+    ['gpt-4o-mini', undefined, true],
+  ])('temperature on %s with effort %s is kept: %s', async (model, effort, kept) => {
+    mocks.create.mockResolvedValueOnce(
+      mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),
+    );
+    const adapter = await buildAdapter();
+    await drain(adapter, {
+      model,
+      messages: [{ role: 'user', content: 'hi' }],
+      temperature: 0.4,
+      ...(effort ? { providerParams: { reasoning_effort: effort } } : {}),
+    });
+    const [body] = mocks.create.mock.calls[0]!;
+    expect(body.temperature).toBe(kept ? 0.4 : undefined);
+  });
+
+  it.each([
+    ['gpt-5.6-luna', undefined, 'none'],
+    ['openai/gpt-5.6-luna', undefined, 'none'],
+    ['gpt-5.6-luna', 'low', 'low'],
+    ['gpt-5.5', undefined, undefined],
+    ['gpt-5.6-pro', undefined, undefined],
+  ])('tools on %s with effort %s send effort %s', async (model, effort, sent) => {
+    mocks.create.mockResolvedValueOnce(
+      mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),
+    );
+    const adapter = await buildAdapter();
+    await drain(adapter, {
+      model,
+      messages: [{ role: 'user', content: 'hi' }],
+      tools: [{ name: 'fn', description: 'x', parameters: { type: 'object' } }],
+      ...(effort ? { providerParams: { reasoning_effort: effort } } : {}),
+    });
+    const [body] = mocks.create.mock.calls[0]!;
+    expect(body.reasoning_effort).toBe(sent);
+  });
+
+  it.each([
+    ['gpt-6-luna', true],
+    ['gpt-6.1-terra', true],
+    ['gpt-6.2-sol', false],
+    ['gpt-6.1-sol', false],
+    ['gpt-6-sol', true],
+    ['gpt-5.6-sol', true],
+    ['gpt-6-astra', false],
+    ['gpt-6.3-astra', false],
+    ['gpt-5.4-mini', false],
+    ['gpt-4o', false],
+  ])('needsEffortNoneForTools(%s) is %s', (model, expected) => {
+    expect(needsEffortNoneForTools(model)).toBe(expected);
+  });
+
+  it('leaves effort unset on gpt-5.6-luna without tools', async () => {
+    mocks.create.mockResolvedValueOnce(
+      mockStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }]),
+    );
+    const adapter = await buildAdapter();
+    await drain(adapter, { model: 'gpt-5.6-luna', messages: [{ role: 'user', content: 'hi' }] });
+    const [body] = mocks.create.mock.calls[0]!;
+    expect(body.reasoning_effort).toBeUndefined();
+  });
 
   it('omits both params when maxTokens is not supplied', async () => {
     mocks.create.mockResolvedValueOnce(

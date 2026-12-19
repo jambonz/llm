@@ -51,6 +51,8 @@ const OPENROUTER_KNOWN_MODELS: ModelInfo[] = [
       systemPrompt: true,
       maxContextTokens: 1_047_576,
     },
+    // OpenAI retires gpt-4.1-mini on 2027-01-14.
+    deprecated: true,
   },
   {
     id: 'google/gemini-3.5-flash',

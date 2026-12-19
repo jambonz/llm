@@ -55,9 +55,12 @@ export async function* streamFromOpenAIResponses(
   if (req.maxTokens !== undefined) {
     body.max_output_tokens = Math.max(MIN_OUTPUT_TOKENS, req.maxTokens);
   }
-  if (req.temperature !== undefined) body.temperature = req.temperature;
   if (req.cacheKey && options.includeCacheKey !== false) body.prompt_cache_key = req.cacheKey;
   if (req.providerParams) mergeProviderParams(body, req.providerParams);
+  // Reasoning models reject temperature unless effort is none; drop it as the Anthropic adapter does.
+  const effort = isRecord(body.reasoning) ? body.reasoning.effort : undefined;
+  if (effort !== 'none') delete body.temperature;
+  else if (req.temperature !== undefined) body.temperature = req.temperature;
 
   const t0 = process.hrtime.bigint();
   let t1: bigint | undefined;
