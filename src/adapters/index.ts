@@ -47,6 +47,7 @@ import { voiceliveS2sManifest } from '../vendors/voicelive-s2s.js';
 import { azureOpenaiS2sManifest } from '../vendors/azure-openai-s2s.js';
 import { novaS2sManifest } from '../vendors/nova-s2s.js';
 import { phonicS2sManifest } from '../vendors/phonic-s2s.js';
+import { metaS2sManifest } from '../vendors/meta-s2s.js';
 
 registerAdapter(openAIFactory);
 registerAdapter(deepseekFactory);
@@ -85,4 +86,5 @@ registerCredentialVendor(voiceliveS2sManifest);
 registerCredentialVendor(azureOpenaiS2sManifest);
 registerCredentialVendor(novaS2sManifest);
 registerCredentialVendor(phonicS2sManifest);
+registerCredentialVendor(metaS2sManifest);
 registerCredentialVendor(dialogflowCesManifest);
